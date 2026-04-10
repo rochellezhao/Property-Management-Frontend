@@ -102,16 +102,26 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] font-sans text-slate-900">
+    <div className="min-h-screen bg-[#faf7f2] font-sans text-stone-900 relative">
+      {/* Background Image with Overlay */}
+      <div 
+        className="fixed inset-0 z-0 opacity-[0.04] pointer-events-none"
+        style={{ 
+          backgroundImage: 'url("https://images.unsplash.com/photo-1586023492125-27b2c045efd7?q=80&w=2158&auto=format&fit=crop")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center'
+        }}
+      />
+      
       <Toaster position="top-right" richColors />
       
       {/* Header */}
-      <header className="sticky top-0 z-10 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm">
+      <header className="sticky top-0 z-20 bg-white/70 backdrop-blur-md border-b border-stone-200 px-6 py-4 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-2">
-          <div className="bg-indigo-600 p-2 rounded-lg text-white">
+          <div className="bg-stone-800 p-2 rounded-lg text-white">
             <Building2 size={24} />
           </div>
-          <h1 className="text-xl font-semibold tracking-tight">PropTrack Pro</h1>
+          <h1 className="text-xl font-medium tracking-tight text-stone-900">Alex's Property Management</h1>
         </div>
         
         {view === 'list' && (
@@ -119,7 +129,7 @@ export default function App() {
         )}
       </header>
 
-      <main className="max-w-7xl mx-auto p-6">
+      <main className="max-w-7xl mx-auto p-6 relative z-10">
         <AnimatePresence mode="wait">
           {view === 'list' ? (
             <motion.div
@@ -130,10 +140,10 @@ export default function App() {
               className="space-y-6"
             >
               {/* Search Bar */}
-              <div className="flex flex-col md:flex-row gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <div className="flex flex-col md:flex-row gap-4 bg-white/60 backdrop-blur-sm p-4 rounded-xl border border-stone-200 shadow-sm">
                 <div className="flex-1 flex gap-2">
                   <Select value={searchType} onValueChange={(v: any) => setSearchType(v)}>
-                    <SelectTrigger className="w-[140px]">
+                    <SelectTrigger className="w-[140px] bg-white/50">
                       <SelectValue placeholder="Search by" />
                     </SelectTrigger>
                     <SelectContent>
@@ -143,17 +153,17 @@ export default function App() {
                     </SelectContent>
                   </Select>
                   <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
                     <Input 
                       placeholder={`Search properties by ${searchType}...`} 
-                      className="pl-10"
+                      className="pl-10 bg-white/50"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                     />
                   </div>
                 </div>
-                <Button onClick={handleSearch} className="bg-indigo-600 hover:bg-indigo-700">
+                <Button onClick={handleSearch} className="bg-stone-800 hover:bg-stone-700">
                   Search
                 </Button>
               </div>
@@ -161,14 +171,14 @@ export default function App() {
               {/* Properties Grid */}
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4">
-                  <Loader2 className="animate-spin text-indigo-600" size={40} />
-                  <p className="text-slate-500 font-medium">Loading properties...</p>
+                  <Loader2 className="animate-spin text-stone-900" size={40} />
+                  <p className="text-stone-500 font-medium">Loading properties...</p>
                 </div>
               ) : properties.length === 0 ? (
-                <div className="text-center py-20 bg-white rounded-xl border border-dashed border-slate-300">
-                  <LayoutDashboard className="mx-auto text-slate-300 mb-4" size={48} />
-                  <h3 className="text-lg font-medium text-slate-900">No properties found</h3>
-                  <p className="text-slate-500">Try adjusting your search or add a new property.</p>
+                <div className="text-center py-20 bg-white rounded-xl border border-dashed border-stone-300">
+                  <LayoutDashboard className="mx-auto text-stone-300 mb-4" size={48} />
+                  <h3 className="text-lg font-medium text-stone-900">No properties found</h3>
+                  <p className="text-stone-500">Try adjusting your search or add a new property.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -209,27 +219,27 @@ interface PropertyCardProps {
 function PropertyCard({ property, onClick }: PropertyCardProps) {
   return (
     <Card 
-      className="group hover:shadow-md transition-all cursor-pointer border-slate-200 overflow-hidden"
+      className="group hover:shadow-lg transition-all cursor-pointer border-stone-200 overflow-hidden bg-white/80 backdrop-blur-sm"
       onClick={onClick}
     >
-      <div className="h-2 bg-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+      <div className="h-1 bg-stone-800 opacity-0 group-hover:opacity-100 transition-opacity" />
       <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
-          <CardTitle className="text-lg font-bold text-slate-800">{property.name}</CardTitle>
-          <Badge variant="secondary" className="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-100">
+          <CardTitle className="text-lg font-semibold text-stone-900">{property.name}</CardTitle>
+          <Badge variant="secondary" className="bg-stone-100 text-stone-700 hover:bg-stone-200 border-stone-200">
             {property.property_type}
           </Badge>
         </div>
-        <CardDescription className="flex items-center gap-1 text-slate-500">
+        <CardDescription className="flex items-center gap-1 text-stone-500">
           <MapPin size={14} />
           {property.city}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-slate-600 line-clamp-2">{property.address}</p>
+        <p className="text-sm text-stone-600 line-clamp-2">{property.address}</p>
       </CardContent>
       <CardFooter className="pt-0 flex justify-end">
-        <Button variant="ghost" size="sm" className="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 p-0 h-auto font-medium">
+        <Button variant="ghost" size="sm" className="text-stone-600 hover:text-stone-900 hover:bg-stone-100 p-0 h-auto font-medium">
           View Details →
         </Button>
       </CardFooter>
@@ -287,7 +297,7 @@ function AddPropertyDialog({ onPropertyAdded }: { onPropertyAdded: () => void })
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={
-        <Button className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+        <Button className="bg-stone-800 hover:bg-stone-700 gap-2">
           <Plus size={18} />
           Add Property
         </Button>
@@ -391,7 +401,7 @@ function AddPropertyDialog({ onPropertyAdded }: { onPropertyAdded: () => void })
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={loading} className="bg-indigo-600">
+            <Button type="submit" disabled={loading} className="bg-stone-800 hover:bg-stone-700">
               {loading ? <Loader2 className="animate-spin mr-2" size={16} /> : null}
               Create Property
             </Button>
@@ -434,8 +444,8 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-40 gap-4">
-        <Loader2 className="animate-spin text-indigo-600" size={40} />
-        <p className="text-slate-500 font-medium">Loading details...</p>
+        <Loader2 className="animate-spin text-stone-900" size={40} />
+        <p className="text-stone-500 font-medium">Loading details...</p>
       </div>
     );
   }
@@ -448,7 +458,7 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
 
   return (
     <div className="space-y-6">
-      <Button variant="ghost" onClick={onBack} className="gap-2 text-slate-600 hover:text-indigo-600 -ml-2">
+      <Button variant="ghost" onClick={onBack} className="gap-2 text-stone-600 hover:text-stone-900 -ml-2">
         <ArrowLeft size={18} />
         Back to Properties
       </Button>
@@ -456,13 +466,13 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Sidebar Info */}
         <div className="lg:w-1/3 space-y-6">
-          <Card className="border-slate-200 shadow-sm overflow-hidden">
-            <div className="h-24 bg-indigo-600 flex items-center justify-center">
+          <Card className="border-stone-200 shadow-sm overflow-hidden bg-white/80 backdrop-blur-sm">
+            <div className="h-24 bg-stone-900 flex items-center justify-center">
               <Building2 size={48} className="text-white opacity-20" />
             </div>
             <CardHeader className="-mt-12">
               <div className="bg-white p-2 rounded-xl shadow-md w-fit mb-4">
-                <Home size={32} className="text-indigo-600" />
+                <Home size={32} className="text-stone-900" />
               </div>
               <CardTitle className="text-2xl font-bold">{property.name}</CardTitle>
               <CardDescription className="flex items-center gap-1">
@@ -471,22 +481,22 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                <span className="text-sm text-slate-500">Type</span>
+              <div className="flex justify-between items-center py-2 border-b border-stone-100">
+                <span className="text-sm text-stone-500">Type</span>
                 <Badge variant="outline">{property.property_type}</Badge>
               </div>
-              <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                <span className="text-sm text-slate-500">Monthly Rent</span>
+              <div className="flex justify-between items-center py-2 border-b border-stone-100">
+                <span className="text-sm text-stone-500">Monthly Rent</span>
                 <span className="text-sm font-semibold">${property.monthly_rent?.toLocaleString()}</span>
               </div>
               <div className="space-y-1">
-                <span className="text-sm text-slate-500">Location</span>
+                <span className="text-sm text-stone-500">Location</span>
                 <p className="text-sm font-medium">{property.address}</p>
-                <p className="text-sm text-slate-600">{property.city}, {property.state} {property.postal_code}</p>
+                <p className="text-sm text-stone-600">{property.city}, {property.state} {property.postal_code}</p>
               </div>
               {property.tenant_name && (
-                <div className="space-y-1 pt-2 border-t border-slate-100">
-                  <span className="text-sm text-slate-500">Current Tenant</span>
+                <div className="space-y-1 pt-2 border-t border-stone-100">
+                  <span className="text-sm text-stone-500">Current Tenant</span>
                   <p className="text-sm font-medium">{property.tenant_name}</p>
                 </div>
               )}
@@ -494,22 +504,22 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
           </Card>
 
           {/* Financial Summary Card */}
-          <Card className="border-slate-200 shadow-sm">
+          <Card className="border-stone-200 shadow-sm bg-white/80 backdrop-blur-sm">
             <CardHeader>
               <CardTitle className="text-lg">Financial Summary</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-between items-center">
-                <span className="text-sm text-slate-500">Total Income</span>
+                <span className="text-sm text-stone-500">Total Income</span>
                 <span className="font-semibold text-emerald-600">${totalIncome.toLocaleString()}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-slate-500">Total Expenses</span>
+                <span className="text-sm text-stone-500">Total Expenses</span>
                 <span className="font-semibold text-rose-600">-${totalExpenses.toLocaleString()}</span>
               </div>
-              <div className="pt-4 border-t border-slate-100 flex justify-between items-center">
+              <div className="pt-4 border-t border-stone-100 flex justify-between items-center">
                 <span className="font-medium">Net Profit</span>
-                <span className={`text-lg font-bold ${netProfit >= 0 ? 'text-indigo-600' : 'text-rose-600'}`}>
+                <span className={`text-lg font-bold ${netProfit >= 0 ? 'text-stone-900' : 'text-rose-600'}`}>
                   ${netProfit.toLocaleString()}
                 </span>
               </div>
@@ -520,7 +530,7 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
         {/* Tabs Content */}
         <div className="lg:w-2/3">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 bg-slate-100 p-1 rounded-xl">
+            <TabsList className="grid w-full grid-cols-3 bg-stone-100/50 p-1 rounded-xl backdrop-blur-sm">
               <TabsTrigger value="overview" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Overview</TabsTrigger>
               <TabsTrigger value="income" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Income</TabsTrigger>
               <TabsTrigger value="expenses" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Expenses</TabsTrigger>
@@ -576,7 +586,7 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
             </TabsContent>
 
             <TabsContent value="income" className="mt-6 space-y-4">
-              <div className="flex gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+              <div className="flex gap-2 bg-white p-3 rounded-xl border border-stone-200 shadow-sm">
                 <Input 
                   type="date" 
                   className="max-w-[200px]" 
@@ -595,7 +605,7 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
                     }
                   }}
                 />
-                <p className="text-sm text-slate-500 self-center">Search income by date</p>
+                <p className="text-sm text-stone-500 self-center">Search income by date</p>
               </div>
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
@@ -611,7 +621,7 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
                 </CardHeader>
                 <CardContent>
                   {income.length === 0 ? (
-                    <div className="text-center py-10 text-slate-400">No income records found.</div>
+                    <div className="text-center py-10 text-stone-400">No income records found.</div>
                   ) : (
                     <Table>
                       <TableHeader>
@@ -639,9 +649,9 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
             </TabsContent>
 
             <TabsContent value="expenses" className="mt-6 space-y-4">
-              <div className="flex gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+              <div className="flex gap-2 bg-white p-3 rounded-xl border border-stone-200 shadow-sm">
                 <div className="relative flex-1 max-w-md">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={16} />
                   <Input 
                     placeholder="Search expenses by description..." 
                     className="pl-10"
@@ -677,7 +687,7 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
                 </CardHeader>
                 <CardContent>
                   {expenses.length === 0 ? (
-                    <div className="text-center py-10 text-slate-400">No expense records found.</div>
+                    <div className="text-center py-10 text-stone-400">No expense records found.</div>
                   ) : (
                     <Table>
                       <TableHeader>
@@ -774,7 +784,7 @@ function AddTransactionDialog({ type, propertyId, onAdded }: { type: 'income' | 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={
-        <Button variant={type === 'income' ? 'outline' : 'outline'} className={`gap-2 ${type === 'income' ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' : 'border-rose-200 text-rose-700 hover:bg-rose-50'}`}>
+        <Button variant="outline" className={`gap-2 border-stone-200 text-stone-700 hover:bg-stone-50`}>
           {type === 'income' ? <DollarSign size={16} /> : <Receipt size={16} />}
           Add {type === 'income' ? 'Income' : 'Expense'}
         </Button>
@@ -866,7 +876,7 @@ function AddTransactionDialog({ type, propertyId, onAdded }: { type: 'income' | 
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={loading} className={type === 'income' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'}>
+            <Button type="submit" disabled={loading} className="bg-stone-800 hover:bg-stone-700">
               {loading ? <Loader2 className="animate-spin mr-2" size={16} /> : null}
               Save Record
             </Button>
