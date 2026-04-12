@@ -43,7 +43,6 @@ import { motion, AnimatePresence } from 'motion/react';
 export default function App() {
   const [view, setView] = useState<'list' | 'detail'>('list');
   const [selectedPropertyId, setSelectedPropertyId] = useState<number | null>(null);
-  const [properties, setProperties] = useState<Property[]>([]);
   const [allProperties, setAllProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,37 +52,31 @@ export default function App() {
     fetchProperties();
   }, []);
 
-  // Real-time search filtering
-  useEffect(() => {
+  // Derived state: filtered properties
+  const filteredProperties = allProperties.filter(p => {
     const query = searchQuery.toLowerCase().trim();
-    if (!query) {
-      setProperties(allProperties);
-      return;
-    }
+    if (!query) return true;
 
-    const filtered = allProperties.filter(p => {
-      const name = p.name?.toLowerCase() || '';
-      const city = p.city?.toLowerCase() || '';
-      const type = p.property_type?.toLowerCase() || '';
-      const address = p.address?.toLowerCase() || '';
+    const name = p.name?.toLowerCase() || '';
+    const city = p.city?.toLowerCase() || '';
+    const type = p.property_type?.toLowerCase() || '';
+    const address = p.address?.toLowerCase() || '';
 
-      // Smart matching: map common terms to property types
-      const checkMatch = (val: string) => {
-        if (val.includes(query)) return true;
-        // Keep some legacy mappings just in case
-        if (query === 'residential' && (val.includes('house') || val.includes('condo') || val.includes('townhome'))) return true;
-        return false;
-      };
+    // Smart matching: map common terms to property types
+    const checkMatch = (val: string) => {
+      if (val.includes(query)) return true;
+      // Legacy mapping: if user types 'residential', match house/condo/townhome
+      if (query === 'residential' && (val.includes('house') || val.includes('condo') || val.includes('townhome'))) return true;
+      // Reverse mapping: if user types 'house' but it's stored as 'residential'
+      if (query === 'house' && val.includes('residential')) return true;
+      return false;
+    };
 
-      // Search across everything
-      return name.includes(query) || 
-             city.includes(query) || 
-             checkMatch(type) || 
-             address.includes(query);
-    });
-
-    setProperties(filtered);
-  }, [searchQuery, allProperties]);
+    return name.includes(query) || 
+           city.includes(query) || 
+           checkMatch(type) || 
+           address.includes(query);
+  });
 
   const fetchProperties = async (showToast = false) => {
     setLoading(true);
@@ -99,7 +92,6 @@ export default function App() {
   };
 
   const handleSearch = () => {
-    // Re-fetch to ensure data is fresh, which also re-triggers the filter
     fetchProperties(true);
   };
 
@@ -153,14 +145,15 @@ export default function App() {
               className="space-y-6"
             >
               {/* Search Bar */}
-              <div className="bg-white/60 backdrop-blur-sm p-4 rounded-xl border border-stone-200 shadow-sm">
-                <div className="relative w-full">
+              <div className="flex flex-col md:flex-row gap-4 bg-white/60 backdrop-blur-sm p-4 rounded-xl border border-stone-200 shadow-sm">
+                <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
                   <Input 
                     placeholder="Search properties by name, city, address, or type..." 
                     className="pl-10 pr-10 bg-white/50 h-12 text-lg"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                   />
                   {searchQuery && (
                     <button 
@@ -171,6 +164,9 @@ export default function App() {
                     </button>
                   )}
                 </div>
+                <Button onClick={handleSearch} className="bg-stone-800 hover:bg-stone-700 h-12 px-8">
+                  Search
+                </Button>
               </div>
 
               {/* Properties Grid */}
@@ -179,7 +175,7 @@ export default function App() {
                   <Loader2 className="animate-spin text-stone-900" size={40} />
                   <p className="text-stone-500 font-medium">Loading properties...</p>
                 </div>
-              ) : properties.length === 0 ? (
+              ) : filteredProperties.length === 0 ? (
                 <div className="text-center py-20 bg-white/40 backdrop-blur-sm rounded-xl border border-dashed border-stone-300">
                   <LayoutDashboard className="mx-auto text-stone-300 mb-4" size={48} />
                   <h3 className="text-lg font-medium text-stone-900">
@@ -193,7 +189,7 @@ export default function App() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {properties.map((property) => (
+                  {filteredProperties.map((property) => (
                     <PropertyCard 
                       key={property.property_id} 
                       property={property} 
