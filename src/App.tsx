@@ -10,7 +10,8 @@ import {
   MapPin, 
   Home,
   LayoutDashboard,
-  Loader2
+  Loader2,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -43,51 +44,69 @@ export default function App() {
   const [view, setView] = useState<'list' | 'detail'>('list');
   const [selectedPropertyId, setSelectedPropertyId] = useState<number | null>(null);
   const [properties, setProperties] = useState<Property[]>([]);
+  const [allProperties, setAllProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchType, setSearchType] = useState<'name' | 'type' | 'city'>('name');
+  const [searchType, setSearchType] = useState<'all' | 'name' | 'type' | 'city'>('all');
 
   // Fetch all properties initially
   useEffect(() => {
     fetchProperties();
   }, []);
 
-  const fetchProperties = async () => {
-    setLoading(true);
-    try {
-      const data = await api.getProperties();
-      setProperties(data);
-    } catch (error) {
-      toast.error('Failed to load properties');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) {
-      fetchProperties();
+  // Real-time search filtering
+  useEffect(() => {
+    const query = searchQuery.toLowerCase().trim();
+    if (!query) {
+      setProperties(allProperties);
       return;
     }
 
-    setLoading(true);
+    const filtered = allProperties.filter(p => {
+      const name = p.name?.toLowerCase() || '';
+      const city = p.city?.toLowerCase() || '';
+      const type = p.property_type?.toLowerCase() || '';
+      const address = p.address?.toLowerCase() || '';
+
+      // Smart matching: map common terms to property types
+      const checkMatch = (val: string) => {
+        if (val.includes(query)) return true;
+        // Keep some legacy mappings just in case
+        if (query === 'residential' && (val.includes('house') || val.includes('condo') || val.includes('townhome'))) return true;
+        return false;
+      };
+
+      if (searchType === 'name') return name.includes(query);
+      if (searchType === 'city') return city.includes(query);
+      if (searchType === 'type') return checkMatch(type);
+      
+      // 'all' or default: search across everything
+      return name.includes(query) || 
+             city.includes(query) || 
+             checkMatch(type) || 
+             address.includes(query);
+    });
+
+    setProperties(filtered);
+  }, [searchQuery, searchType, allProperties]);
+
+  const fetchProperties = async (showToast = false) => {
+    if (showToast) setLoading(true);
     try {
-      let data: Property[] = [];
-      if (searchType === 'type') {
-        data = await api.searchPropertiesByType(searchQuery);
-      } else if (searchType === 'city') {
-        data = await api.searchPropertiesByCity(searchQuery);
-      } else {
-        // Simple client-side filter for name if API doesn't have direct name search
-        const all = await api.getProperties();
-        data = all.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
-      }
-      setProperties(data);
+      const data = await api.getProperties();
+      setAllProperties(data);
+      // The useEffect will handle setting the 'properties' state based on current search
+      if (showToast) toast.success('Properties refreshed');
     } catch (error) {
-      toast.error('Search failed');
+      toast.error('Failed to load properties');
     } finally {
-      setLoading(false);
+      if (showToast) setLoading(false);
     }
+  };
+
+  const handleSearch = () => {
+    // Re-fetch to ensure data is fresh, which also re-triggers the filter
+    fetchProperties(true);
   };
 
   const navigateToDetail = (id: number) => {
@@ -147,6 +166,7 @@ export default function App() {
                       <SelectValue placeholder="Search by" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="all">All Fields</SelectItem>
                       <SelectItem value="name">Name</SelectItem>
                       <SelectItem value="type">Type</SelectItem>
                       <SelectItem value="city">City</SelectItem>
@@ -155,12 +175,19 @@ export default function App() {
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
                     <Input 
-                      placeholder={`Search properties by ${searchType}...`} 
-                      className="pl-10 bg-white/50"
+                      placeholder={`Search properties...`} 
+                      className="pl-10 pr-10 bg-white/50"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                     />
+                    {searchQuery && (
+                      <button 
+                        onClick={() => setSearchQuery('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
                   </div>
                 </div>
                 <Button onClick={handleSearch} className="bg-stone-800 hover:bg-stone-700">
@@ -175,10 +202,16 @@ export default function App() {
                   <p className="text-stone-500 font-medium">Loading properties...</p>
                 </div>
               ) : properties.length === 0 ? (
-                <div className="text-center py-20 bg-white rounded-xl border border-dashed border-stone-300">
+                <div className="text-center py-20 bg-white/40 backdrop-blur-sm rounded-xl border border-dashed border-stone-300">
                   <LayoutDashboard className="mx-auto text-stone-300 mb-4" size={48} />
-                  <h3 className="text-lg font-medium text-stone-900">No properties found</h3>
-                  <p className="text-stone-500">Try adjusting your search or add a new property.</p>
+                  <h3 className="text-lg font-medium text-stone-900">
+                    {searchQuery ? `No results for "${searchQuery}"` : "No properties found"}
+                  </h3>
+                  <p className="text-stone-500">
+                    {searchQuery 
+                      ? "Try a different search term or check your filters." 
+                      : "Get started by adding your first property."}
+                  </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -256,7 +289,7 @@ function AddPropertyDialog({ onPropertyAdded }: { onPropertyAdded: () => void })
     city: '',
     state: '',
     postal_code: '',
-    property_type: 'Residential',
+    property_type: 'House',
     monthly_rent: '',
     tenant_name: ''
   });
@@ -282,7 +315,7 @@ function AddPropertyDialog({ onPropertyAdded }: { onPropertyAdded: () => void })
         city: '', 
         state: '', 
         postal_code: '', 
-        property_type: 'Residential', 
+        property_type: 'House', 
         monthly_rent: '', 
         tenant_name: '' 
       });
@@ -331,10 +364,9 @@ function AddPropertyDialog({ onPropertyAdded }: { onPropertyAdded: () => void })
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Residential">Residential</SelectItem>
-                  <SelectItem value="Commercial">Commercial</SelectItem>
-                  <SelectItem value="Industrial">Industrial</SelectItem>
-                  <SelectItem value="Land">Land</SelectItem>
+                  <SelectItem value="House">House</SelectItem>
+                  <SelectItem value="Condo">Condo</SelectItem>
+                  <SelectItem value="Townhome">Townhome</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -415,7 +447,9 @@ function AddPropertyDialog({ onPropertyAdded }: { onPropertyAdded: () => void })
 function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack: () => void }) {
   const [property, setProperty] = useState<Property | null>(null);
   const [income, setIncome] = useState<Income[]>([]);
+  const [allIncome, setAllIncome] = useState<Income[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [allExpenses, setAllExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
 
@@ -433,7 +467,9 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
       ]);
       setProperty(pData);
       setIncome(iData);
+      setAllIncome(iData);
       setExpenses(eData);
+      setAllExpenses(eData);
     } catch (error) {
       toast.error('Failed to load property details');
     } finally {
@@ -589,23 +625,23 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
               <div className="flex gap-2 bg-white p-3 rounded-xl border border-stone-200 shadow-sm">
                 <Input 
                   type="date" 
-                  className="max-w-[200px]" 
-                  onChange={async (e) => {
-                    if (!e.target.value) {
-                      const data = await api.getIncome(propertyId);
-                      setIncome(data);
+                  className="max-w-[200px] bg-white/50" 
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) {
+                      setIncome(allIncome);
                       return;
                     }
-                    try {
-                      const data = await api.searchIncomeByDate(e.target.value);
-                      // Filter by propertyId since the API might return all income for that date
-                      setIncome(data.filter(i => i.property_id === propertyId));
-                    } catch (error) {
-                      toast.error('Income search failed');
-                    }
+                    // Filter locally for speed and reliability
+                    const filtered = allIncome.filter(i => {
+                      if (!i.date) return false;
+                      // Handle both YYYY-MM-DD and full ISO strings
+                      return i.date.startsWith(val);
+                    });
+                    setIncome(filtered);
                   }}
                 />
-                <p className="text-sm text-stone-500 self-center">Search income by date</p>
+                <p className="text-sm text-stone-500 self-center">Filter income by date</p>
               </div>
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
@@ -649,28 +685,46 @@ function PropertyDetailView({ propertyId, onBack }: { propertyId: number, onBack
             </TabsContent>
 
             <TabsContent value="expenses" className="mt-6 space-y-4">
-              <div className="flex gap-2 bg-white p-3 rounded-xl border border-stone-200 shadow-sm">
+              <div className="flex flex-col md:flex-row gap-4 bg-white p-3 rounded-xl border border-stone-200 shadow-sm">
                 <div className="relative flex-1 max-w-md">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={16} />
                   <Input 
-                    placeholder="Search expenses by description..." 
-                    className="pl-10"
-                    onChange={async (e) => {
-                      const val = e.target.value;
+                    placeholder="Filter expenses by description..." 
+                    className="pl-10 bg-white/50"
+                    onChange={(e) => {
+                      const val = e.target.value.toLowerCase().trim();
                       if (!val) {
-                        const data = await api.getExpenses(propertyId);
-                        setExpenses(data);
+                        setExpenses(allExpenses);
                         return;
                       }
-                      try {
-                        const data = await api.searchExpensesByDescription(val);
-                        // Filter by propertyId
-                        setExpenses(data.filter(ex => ex.property_id === propertyId));
-                      } catch (error) {
-                        toast.error('Expense search failed');
-                      }
+
+                      const filtered = allExpenses.filter(ex => 
+                        (ex.description?.toLowerCase() || '').includes(val) ||
+                        ex.category.toLowerCase().includes(val) ||
+                        (ex.vendor?.toLowerCase() || '').includes(val)
+                      );
+                      setExpenses(filtered);
                     }}
                   />
+                </div>
+                <div className="flex gap-2 items-center">
+                  <Input 
+                    type="date" 
+                    className="max-w-[200px] bg-white/50" 
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (!val) {
+                        setExpenses(allExpenses);
+                        return;
+                      }
+                      const filtered = allExpenses.filter(ex => {
+                        if (!ex.date) return false;
+                        return ex.date.startsWith(val);
+                      });
+                      setExpenses(filtered);
+                    }}
+                  />
+                  <p className="text-xs text-stone-500">Filter by date</p>
                 </div>
               </div>
               <Card>
