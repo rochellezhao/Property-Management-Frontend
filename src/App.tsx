@@ -47,7 +47,6 @@ export default function App() {
   const [allProperties, setAllProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchType, setSearchType] = useState<'all' | 'name' | 'type' | 'city'>('all');
 
   // Fetch all properties initially
   useEffect(() => {
@@ -76,11 +75,7 @@ export default function App() {
         return false;
       };
 
-      if (searchType === 'name') return name.includes(query);
-      if (searchType === 'city') return city.includes(query);
-      if (searchType === 'type') return checkMatch(type);
-      
-      // 'all' or default: search across everything
+      // Search across everything
       return name.includes(query) || 
              city.includes(query) || 
              checkMatch(type) || 
@@ -88,19 +83,18 @@ export default function App() {
     });
 
     setProperties(filtered);
-  }, [searchQuery, searchType, allProperties]);
+  }, [searchQuery, allProperties]);
 
   const fetchProperties = async (showToast = false) => {
-    if (showToast) setLoading(true);
+    setLoading(true);
     try {
       const data = await api.getProperties();
       setAllProperties(data);
-      // The useEffect will handle setting the 'properties' state based on current search
       if (showToast) toast.success('Properties refreshed');
     } catch (error) {
       toast.error('Failed to load properties');
     } finally {
-      if (showToast) setLoading(false);
+      setLoading(false);
     }
   };
 
@@ -159,40 +153,24 @@ export default function App() {
               className="space-y-6"
             >
               {/* Search Bar */}
-              <div className="flex flex-col md:flex-row gap-4 bg-white/60 backdrop-blur-sm p-4 rounded-xl border border-stone-200 shadow-sm">
-                <div className="flex-1 flex gap-2">
-                  <Select value={searchType} onValueChange={(v: any) => setSearchType(v)}>
-                    <SelectTrigger className="w-[140px] bg-white/50">
-                      <SelectValue placeholder="Search by" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Fields</SelectItem>
-                      <SelectItem value="name">Name</SelectItem>
-                      <SelectItem value="type">Type</SelectItem>
-                      <SelectItem value="city">City</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
-                    <Input 
-                      placeholder={`Search properties...`} 
-                      className="pl-10 pr-10 bg-white/50"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                    {searchQuery && (
-                      <button 
-                        onClick={() => setSearchQuery('')}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
-                      >
-                        <X size={16} />
-                      </button>
-                    )}
-                  </div>
+              <div className="bg-white/60 backdrop-blur-sm p-4 rounded-xl border border-stone-200 shadow-sm">
+                <div className="relative w-full">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
+                  <Input 
+                    placeholder="Search properties by name, city, address, or type..." 
+                    className="pl-10 pr-10 bg-white/50 h-12 text-lg"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  {searchQuery && (
+                    <button 
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
                 </div>
-                <Button onClick={handleSearch} className="bg-stone-800 hover:bg-stone-700">
-                  Search
-                </Button>
               </div>
 
               {/* Properties Grid */}
